@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import org.json.JSONObject
 
 internal object DeviceOwnerProtection {
@@ -16,7 +17,15 @@ internal object DeviceOwnerProtection {
     return OwnerProtection(object : OwnerPolicy {
       override fun isOwner() = manager.isDeviceOwnerApp(context.packageName)
       override fun isBlocked() = manager.isUninstallBlocked(admin, context.packageName)
-      override fun setBlocked(blocked: Boolean) = manager.setUninstallBlocked(admin, context.packageName, blocked)
+
+      override fun isUserControlDisabled() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+        context.packageName in manager.getUserControlDisabledPackages(admin)
+      override fun setBlocked(blocked: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          manager.setUserControlDisabledPackages(admin, if (blocked) listOf(context.packageName) else emptyList())
+        }
+        manager.setUninstallBlocked(admin, context.packageName, blocked)
+      }
       @Suppress("DEPRECATION")
       override fun clearOwner() = manager.clearDeviceOwnerApp(context.packageName)
     })

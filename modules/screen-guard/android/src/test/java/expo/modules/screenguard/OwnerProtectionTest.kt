@@ -9,6 +9,7 @@ class OwnerProtectionTest {
     var ignoreBlock = false
     var failRelease = false
     val writes = mutableListOf<String>()
+    override fun isUserControlDisabled() = isBlocked()
     override fun isOwner() = owner
     override fun isBlocked(): Boolean {
       check(owner) { "Non-owner must not query managed policy" }
@@ -29,13 +30,14 @@ class OwnerProtectionTest {
 
   @Test fun ordinaryDeviceNeverRequestsAdminOrChangesPolicy() {
     val policy = Policy(false)
-    assertEquals(mapOf("device_owner" to false, "uninstall_blocked" to false), OwnerProtection(policy).protect())
+    assertEquals(mapOf("device_owner" to false, "uninstall_blocked" to false, "user_control_disabled" to false), OwnerProtection(policy).protect())
     OwnerProtection(policy).release()
     assertTrue(policy.writes.isEmpty())
   }
   @Test fun ownerProtectsOnlyAfterOsConfirmsIt() {
     val policy = Policy()
     assertEquals(true, OwnerProtection(policy).protect()["uninstall_blocked"])
+    assertEquals(true, OwnerProtection(policy).status()["user_control_disabled"])
     assertEquals(listOf("block:true"), policy.writes)
   }
   @Test fun ignoredPolicyIsNeverShownAsProtected() {

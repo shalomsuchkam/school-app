@@ -5,13 +5,18 @@ internal interface OwnerPolicy {
   fun isOwner(): Boolean
   fun isBlocked(): Boolean
   fun setBlocked(blocked: Boolean)
+  fun isUserControlDisabled(): Boolean
   fun clearOwner()
 }
 
 internal class OwnerProtection(private val policy: OwnerPolicy) {
   fun status(): Map<String, Boolean> {
     val owner = policy.isOwner()
-    return mapOf("device_owner" to owner, "uninstall_blocked" to (owner && policy.isBlocked()))
+    return mapOf(
+      "device_owner" to owner,
+      "uninstall_blocked" to (owner && policy.isBlocked()),
+      "user_control_disabled" to (owner && policy.isUserControlDisabled()),
+    )
   }
 
   fun protect(): Map<String, Boolean> {
