@@ -103,12 +103,13 @@ export function ScreenTimePanel() {
     };
   }, [refresh]);
 
+  // Make setup discoverable before a parent enables rules. Authorization remains explicit.
+  if (Platform.OS === 'ios' && iosScreenTimeOn) return <IosSetupCard onChange={refresh} />;
   if (!st || !st.rules.enabled || !g) return null;
   const r = st.rules;
 
   if (!g.supported) {
     if (Platform.OS !== 'ios') return null;
-    if (iosScreenTimeOn) return <IosSetupCard onChange={refresh} />;
     return (
       <Card style={styles.card}>
         <View style={styles.head}>
