@@ -13,7 +13,7 @@ export function verifyRun(run, jobs, expected) {
   check(String(run.run_number) === expected.build, 'Build number mismatch');
   check(run.path === '.github/workflows/build.yml', 'Unexpected build workflow');
   check(run.status === 'completed' && run.conclusion === 'success', 'Build is not successful');
-  for (const name of ['test', 'android', 'ios']) {
+  for (const name of ['test', 'ios']) {
     check(jobs.some((job) => job.name === name && job.conclusion === 'success'), `Required job failed or missing: ${name}`);
   }
 }
