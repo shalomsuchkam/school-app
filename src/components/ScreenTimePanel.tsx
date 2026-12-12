@@ -58,6 +58,8 @@ export function ScreenTimePanel() {
       try {
         s = await api.getScreenRules();
       } catch (e) {
+        // A stale "off" response must not unlock the local picker after a network failure.
+        if (iosScreenTimeOn) setSt(null);
         if (isPaywall(e)) {
           setSt(null);
           if (iosScreenTimeOn) await applyIos(null);
@@ -104,7 +106,7 @@ export function ScreenTimePanel() {
   }, [refresh]);
 
   // Make setup discoverable before a parent enables rules. Authorization remains explicit.
-  if (Platform.OS === 'ios' && iosScreenTimeOn) return <IosSetupCard onChange={refresh} />;
+  if (Platform.OS === 'ios' && iosScreenTimeOn) return <IosSetupCard onChange={refresh} rulesEnabled={st?.rules.enabled} />;
   if (!st || !st.rules.enabled || !g) return null;
   const r = st.rules;
 

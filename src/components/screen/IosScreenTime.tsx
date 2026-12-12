@@ -19,7 +19,7 @@ const chosen = (m: SelMeta) => m.apps + m.categories + m.sites > 0;
  * Child's iPhone (flag-on builds): the parent, holding the child's phone, grants Screen Time permission and picks
  * the three app selections with Apple's picker. `onChange` re-applies the rules (ScreenTimePanel.refresh).
  */
-export function IosSetupCard({ onChange }: { onChange: () => void }) {
+export function IosSetupCard({ onChange, rulesEnabled }: { onChange: () => void; rulesEnabled?: boolean }) {
   const p = usePalette();
   const t = useT();
   const [s, setS] = useState<IosStatus>(() => iosStatus());
@@ -45,7 +45,9 @@ export function IosSetupCard({ onChange }: { onChange: () => void }) {
     { key: 'limited', title: t('screen.ios.limited'), text: t('screen.ios.limitedText') },
     { key: 'window', title: t('screen.ios.window'), text: t('screen.ios.windowText') },
   ];
-  const ready = s.authorized && chosen(s.sel.always);
+  const ready = s.authorized && chosen(s.sel.always) && rulesEnabled === true;
+  const canEdit = rulesEnabled === false;
+  if (!canEdit && picking) setPicking(null);
 
   return (
     <Card style={styles.card}>
@@ -68,18 +70,24 @@ export function IosSetupCard({ onChange }: { onChange: () => void }) {
           </Step>
         </>
       )}
+      {s.authorized && !canEdit ? (
+        <Txt v="callout" color={p.ink2}>{t(rulesEnabled ? 'screen.ios.editRules' : 'screen.ios.checkRules')}</Txt>
+      ) : null}
       {s.authorized
         ? steps.map((x, i) => {
             const m = s.sel[x.key];
             const done = chosen(m);
             return (
               <Step key={x.key} n={i + 1} done={done} title={x.title} text={done ? t('screen.ios.count', { apps: m.apps, cats: m.categories }) : x.text}>
-                <Btn small kind="secondary" icon="apps" title={done ? t('screen.ios.change') : t('screen.ios.pick')} onPress={() => setPicking(x.key)} style={styles.stepBtn} />
+                <Btn small disabled={!canEdit} kind="secondary" icon="apps" title={done ? t('screen.ios.change') : t('screen.ios.pick')} onPress={() => setPicking(x.key)} style={styles.stepBtn} />
               </Step>
             );
           })
         : null}
-      {s.authorized ? (
+      {s.authorized && rulesEnabled === true ? (
+        <Txt v="sub" color={p.muted}>{t(s.denyRemoval && ready ? 'screen.ios.removalActive' : 'screen.ios.removalInactive')}</Txt>
+      ) : null}
+      {s.authorized && canEdit ? (
         <Group>
           <ToggleRow
             icon="trash-outline"
@@ -94,7 +102,7 @@ export function IosSetupCard({ onChange }: { onChange: () => void }) {
           />
         </Group>
       ) : null}
-      {Picker && picking ? (
+      {Picker && picking && canEdit ? (
         <Picker
           style={styles.anchor}
           familyActivitySelectionId={SEL[picking]}
@@ -153,7 +161,7 @@ export function IosParentCard() {
         </Txt>
       </View>
       <Txt v="callout" color={p.ink2}>
-        {t('screen.ios.parentHow')}
+        {t('screen.ios.parentHow')} {t('screen.ios.editRules')}
       </Txt>
       <Txt v="callout" color={p.ink2}>
         {t('screen.ios.parentRules')}

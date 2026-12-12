@@ -130,6 +130,10 @@ const ru: Bundle['ru'] = {
   'books.hint': 'Свои PDF хранятся только на этом телефоне и никуда не отправляются.',
   'books.hintEmpty': 'Добавь PDF-учебник из «Файлов» или «Загрузок». Он хранится только на этом телефоне.',
   'screen.guard.iosOn': 'Если у ребёнка iPhone, смотрите карточку «iPhone» ниже.',
+  'screen.ios.editRules': 'Чтобы изменить списки приложений или защиту от удаления, родитель должен выключить «Экранное время» в приложении на своём телефоне. После настройки включите его снова.',
+  'screen.ios.checkRules': 'Для изменения настроек подключитесь к интернету и обновите экран.',
+  'screen.ios.removalActive': 'Удаление приложений запрещено.',
+  'screen.ios.removalInactive': 'Запрет удаления не активен.',
   'screen.ios.parentTitle': 'Если у ребёнка iPhone',
   'screen.ios.parentHow':
     'Приложения выбираются на самом iPhone ребёнка: откройте там «Контроль ДЗ», подтвердите разрешение своим Apple ID и отметьте приложения в списке Apple. Списки приложений на этом экране — только для Android.',
@@ -288,6 +292,10 @@ const kk: Bundle['kk'] = {
   'books.hint': 'Өз PDF файлдарың тек осы телефонда сақталады және ешқайда жіберілмейді.',
   'books.hintEmpty': '«Файлдардан» немесе «Жүктеулерден» PDF оқулық қос. Ол тек осы телефонда сақталады.',
   'screen.guard.iosOn': 'Балада iPhone болса, төмендегі «iPhone» картасын қараңыз.',
+  'screen.ios.editRules': 'Қолданбалар тізімін немесе жоюдан қорғауды өзгерту үшін ата-ана өз телефонындағы қолданбада «Экран уақытын» өшіруі керек. Баптаудан кейін қайта қосыңыз.',
+  'screen.ios.checkRules': 'Баптауларды өзгерту үшін интернетке қосылып, экранды жаңартыңыз.',
+  'screen.ios.removalActive': 'Қолданбаларды жоюға тыйым салынған.',
+  'screen.ios.removalInactive': 'Жоюға тыйым салынбаған.',
   'screen.ios.parentTitle': 'Балада iPhone болса',
   'screen.ios.parentHow':
     'Қолданбалар баланың iPhone-ында таңдалады: сонда «Контроль ДЗ» қолданбасын ашып, рұқсатты өз Apple ID-іңізбен растаңыз және Apple тізімінен қолданбаларды белгілеңіз. Осы экрандағы қолданбалар тізімі тек Android үшін.',
@@ -446,6 +454,10 @@ const en: Bundle['en'] = {
   'books.hint': 'Your own PDFs stay on this phone only and are never sent anywhere.',
   'books.hintEmpty': 'Add a PDF textbook from Files or Downloads. It stays on this phone only.',
   'screen.guard.iosOn': 'If your child has an iPhone, see the «iPhone» card below.',
+  'screen.ios.editRules': 'To edit app lists or deletion protection, the parent must turn off Screen Time in the app on their phone. Turn it back on after setup.',
+  'screen.ios.checkRules': 'Connect to the internet and refresh this screen to edit settings.',
+  'screen.ios.removalActive': 'App deletion is blocked.',
+  'screen.ios.removalInactive': 'App deletion protection is inactive.',
   'screen.ios.parentTitle': 'If your child has an iPhone',
   'screen.ios.parentHow':
     "Apps are chosen on the child's iPhone itself: open «Контроль ДЗ» there, confirm the permission with your Apple ID and tick the apps in Apple's list. The app lists on this screen are for Android only.",
