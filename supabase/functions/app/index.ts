@@ -448,7 +448,14 @@ async function route(req: Request, path: string): Promise<Response> {
   }
   if (path === "/members/me" && M === "DELETE") {
     if (d.role === "parent") await keepLastParent(famId, d.id);
-    await db.from("app_devices").delete().eq("id", d.id);
+    const { data: removed, error } = await db.from("app_devices").delete().eq("id", d.id).eq("family_id", famId).select("id");
+    if (error) throw new HttpError(500, "Не удалось отключить устройство");
+    if (d.role === "child" && removed?.length) {
+      await notifyParents(famId, {
+        title: "Устройство ребёнка отключено",
+        body: "Ребёнок вышел из семьи на устройстве. Проверьте список устройств в настройках.",
+      }).catch(() => console.warn("Child disconnect notification failed"));
+    }
     return json({ ok: true });
   }
   if (path === "/family" && M === "DELETE") {

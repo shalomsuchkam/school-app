@@ -82,6 +82,24 @@ describe('planIos: bedtime and school', () => {
     expect(on(p).activities[0].schedule.intervalStart).toEqual({ weekday: 1, hour: 20, minute: 0 });
   });
 
+  it('uses the start day of an overnight school window across Sunday and Monday', () => {
+    const overnight = { ...school, from: '21:00', to: '02:00', days: [7] };
+    const s = state({ school: overnight });
+    expect(blockAt(s, at('01:59'), clock(), ALL)?.reason).toBe('school');
+    expect(blockAt(s, at('02:00'), clock(), ALL)).toBeNull();
+    expect(blockAt(s, at('01:00', '2026-11-01'), clock(), ALL)).toBeNull();
+    const holiday = state({ school: overnight }, { today: '2026-10-25', school_day: false });
+    expect(blockAt(holiday, at('01:59'), clock(), ALL)).toBeNull();
+  });
+
+  it('does not carry a holiday or unfinished homework from a previous family date', () => {
+    const s = state({ school, homework_lock: true }, { school_day: false });
+    const p = planIos(s, clock(at('09:00', '2026-10-27'), 0), ALL);
+    expect(on(p).now?.reason).toBe('school');
+    expect(act(p, ACT.school(3))?.start[0]).toEqual({ type: 'clearWhitelist' });
+    expect(act(p, ACT.homework)).toBeUndefined();
+  });
+
   it('schedules school once per listed weekday (Apple weekdays) and skips only today on a holiday', () => {
     const p = planIos(state({ school }, { school_day: false }), clock(), ALL);
     const names = on(p).activities.map((a) => a.name);

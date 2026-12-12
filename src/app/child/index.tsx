@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Alert, AppState, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, AppState, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,7 +18,7 @@ import { NoteSheet, SkipSheet } from '@/components/SkipSheet';
 import { ChildTaskCard } from '@/components/TaskCards';
 import { Banner, Btn, Card, CONTENT_MAX, Empty, ErrorBanner, Group, haptic, Icon, IconBtn, type IconName, IconTile, Loading, PressableScale, ProgressBar, Screen, SectionLabel, Sheet, Stat, TextScale, ToggleRow, Txt, useLayout, useToast } from '@/components/ui';
 import { VoiceSheet } from '@/components/VoiceNote';
-import { api, isPaywall, isDone, type ChildState, type Task } from '@/lib/api';
+import { api, isPaywall, isDone, isTokenRejected, type ChildState, type Task } from '@/lib/api';
 import { BIG_TEXT_SCALE, setBigText, useAppearance } from '@/lib/appearance';
 import type { Quiet } from '@/lib/quiet';
 import { useAuth } from '@/lib/auth';
@@ -161,7 +161,8 @@ export default function ChildHome() {
   const lastAt = useRef(0);
   const toast = useToast();
   const reduce = useReducedMotion();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const stackProgress = width / (fontScale * (bigText ? BIG_TEXT_SCALE : 1)) < 340;
   const ringSize = width < 360 ? 84 : width >= 700 ? 120 : 104;
   const toneFg = { ok: p.ok, brand: p.brand, warn: p.warn, bad: p.bad };
 
@@ -372,7 +373,15 @@ export default function ChildHome() {
         text: t('child.logout.ok'),
         style: 'destructive',
         onPress: async () => {
-          await api.leave().catch(() => {});
+          try {
+            await api.leave();
+          } catch (error) {
+            if (!isTokenRejected(error)) {
+              setSettings(false);
+              toast.show((error as Error).message);
+              return;
+            }
+          }
           await cancelReminders();
           await signOut();
           router.replace('/welcome');
@@ -385,50 +394,51 @@ export default function ChildHome() {
       <TextScale value={bigText ? BIG_TEXT_SCALE : 1}>
       <Screen onRefresh={load} footer={next ? <NextAction key={next.id} task={next} onPress={() => (next.needs_photo ? openCamera(next) : check(next, true))} /> : null}>
         <View style={styles.top}>
-          <Pressable onLongPress={logout} delayLongPress={1200} style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Txt v="callout" color={p.muted}>
               {t('child.greeting', { name: s.name })}
             </Txt>
             <Txt v="largeTitle" accessibilityRole="header" style={{ marginTop: 2 }}>
               {schoolLabel.charAt(0).toUpperCase() + schoolLabel.slice(1)}
             </Txt>
-          </Pressable>
+          </View>
           <IconBtn icon="settings-outline" label={t('child.settings.title')} onPress={() => setSettings(true)} />
         </View>
 
         {/* Hero: how far along, and how much time is left. Colour only where it carries meaning. */}
-        <Card tone={allDone ? 'ok' : undefined} style={styles.hero}>
-          <View style={styles.heroRow}>
-            <ProgressRing done={h.done} total={h.total} size={ringSize} color={allDone ? p.okFill : h.tone === 'bad' ? p.bad : h.tone === 'warn' ? p.warn : p.brand} track={allDone ? p.card : p.fill} />
-            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-              <View style={styles.timeRow}>
-                <Icon name={allDone ? 'checkmark-circle' : h.tone === 'bad' ? 'alert-circle' : 'time-outline'} size={17} color={toneFg[h.tone]} />
-                <Txt v="sub" color={toneFg[h.tone]} style={{ fontWeight: '600', flexShrink: 1 }} numberOfLines={2}>
-                  {h.t2}
+        {h.total > 0 ? (
+          <Card tone={allDone ? 'ok' : undefined} style={styles.hero}>
+            <View style={[styles.heroRow, stackProgress && styles.heroStack]}>
+              <ProgressRing done={h.done} total={h.total} size={ringSize} color={allDone ? p.okFill : h.tone === 'bad' ? p.bad : h.tone === 'warn' ? p.warn : p.brand} track={allDone ? p.card : p.fill} />
+              <View style={stackProgress ? styles.heroWideText : styles.heroText}>
+                <Txt v="title" color={p.ink} style={styles.deadline}>
+                  {h.t1}
+                </Txt>
+                <View style={styles.timeRow}>
+                  <Icon name={allDone ? 'checkmark-circle' : h.tone === 'bad' ? 'alert-circle' : 'time-outline'} size={17} color={toneFg[h.tone]} />
+                  <Txt v="sub" color={toneFg[h.tone]} style={{ fontWeight: '600', flexShrink: 1 }}>
+                    {h.t2}
+                  </Txt>
+                </View>
+              </View>
+            </View>
+            {h.mood ? (
+              // Re-keyed per mood so the line eases in again each time progress reaches a new stage.
+              <Animated.View key={h.mood} entering={reduce ? FadeIn.duration(200) : FadeInDown.duration(260)} style={[styles.mood, { borderTopColor: allDone ? 'rgba(29,115,70,0.18)' : p.line }]}>
+                <Icon name={moodIcon[h.mood]} size={18} color={allDone ? p.ok : p.brand} />
+                <Txt v={h.mood === 'done' ? 'headline' : 'callout'} color={allDone ? p.ok : p.ink2} style={{ flex: 1 }}>
+                  {h.mood === 'done' ? t('child.mood.done') : tn(`child.mood.${h.mood}`, h.left)}
+                </Txt>
+              </Animated.View>
+            ) : null}
+            {showStart ? (
+              <View style={{ gap: space.xs }}>
+                <Btn title={t('child.time.start')} icon="play" onPress={startSession} loading={starting} />
+                <Txt v="sub" color={p.muted} style={{ textAlign: 'center' }}>
+                  {t('child.time.hint')}
                 </Txt>
               </View>
-              <Txt v="title" color={p.ink}>
-                {h.t1}
-              </Txt>
-            </View>
-          </View>
-          {h.mood ? (
-            // Re-keyed per mood so the line eases in again each time progress reaches a new stage.
-            <Animated.View key={h.mood} entering={reduce ? FadeIn.duration(200) : FadeInDown.duration(260)} style={[styles.mood, { borderTopColor: allDone ? 'rgba(29,115,70,0.18)' : p.line }]}>
-              <Icon name={moodIcon[h.mood]} size={18} color={allDone ? p.ok : p.brand} />
-              <Txt v={h.mood === 'done' ? 'headline' : 'callout'} color={allDone ? p.ok : p.ink2} style={{ flex: 1 }}>
-                {h.mood === 'done' ? t('child.mood.done') : tn(`child.mood.${h.mood}`, h.left)}
-              </Txt>
-            </Animated.View>
           ) : null}
-        </Card>
-
-        {showStart ? (
-          <Card style={{ marginTop: space.xs, gap: space.xs }}>
-            <Btn title={t('child.time.start')} icon="play" onPress={startSession} loading={starting} />
-            <Txt v="sub" color={p.muted} style={{ textAlign: 'center' }}>
-              {t('child.time.hint')}
-            </Txt>
           </Card>
         ) : null}
 
@@ -537,6 +547,7 @@ export default function ChildHome() {
           {t('common.theme.section')}
         </Txt>
         <AppearancePicker />
+        <Btn kind="plain" icon="log-out-outline" title={t('child.logout.ok')} onPress={logout} style={{ marginTop: space.l }} />
       </Sheet>
       <Confetti run={confetti} />
       {skip || noteFor ? null : toast.node}
@@ -549,6 +560,10 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: space.s },
   hero: { marginTop: space.m, padding: space.m, gap: space.s },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: space.m },
+  heroStack: { flexDirection: 'column', gap: space.s },
+  heroText: { flex: 1, minWidth: 0, gap: 4 },
+  heroWideText: { width: '100%', gap: 4 },
+  deadline: { fontVariant: ['tabular-nums'] },
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   mood: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.s },
   nextWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },

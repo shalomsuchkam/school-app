@@ -132,13 +132,19 @@ const homeworkActive = (s: ScreenState) => s.rules.homework_lock && s.homework_d
  */
 export function blockAt(s: ScreenState, at: number, c: Clock, has: Record<SelKey, boolean>): NowBlock | null {
   const r = s.rules;
-  const { min, wd, date } = familyLocal(at, c);
+  const local = familyLocal(at, c);
+  const { min, date } = local;
   const open = (keys: SelKey[]) => keys.filter((k) => has[k]);
   if (r.bedtime && inWindow(min, hmToMin(r.bedtime.from), hmToMin(r.bedtime.to))) return { reason: 'bedtime', sels: open(['always', 'window']), until: r.bedtime.to };
-  // school_day is known for today only; another day counts as a school day when its weekday is listed
-  const schoolDay = date === s.today ? s.school_day : true;
-  if (r.school && schoolDay && r.school.days.includes(wd) && inWindow(min, hmToMin(r.school.from), hmToMin(r.school.to)))
-    return { reason: 'school', sels: open(['always', 'window']), until: r.school.to };
+  if (r.school) {
+    const from = hmToMin(r.school.from);
+    const to = hmToMin(r.school.to);
+    // Match the weekly monitor: a window ending after midnight belongs to the day it started.
+    const start = from > to && min < to ? familyLocal(at - DAY * 60000, c) : local;
+    const schoolDay = start.date !== s.today || s.school_day;
+    if (schoolDay && r.school.days.includes(start.wd) && inWindow(min, from, to))
+      return { reason: 'school', sels: open(['always', 'window']), until: r.school.to };
+  }
   if (homeworkActive(s) && date === s.today && min >= hmToMin(r.homework_lock_from)) return { reason: 'homework', sels: open(['always']) };
   return null;
 }
@@ -179,7 +185,7 @@ export function planIos(s: ScreenState | null, c: Clock, has: Record<SelKey, boo
     // today is a listed weekday but a holiday / day off: skip today's run only
     const skipUntil = new Date(familyInstant(today.date, DAY, c));
     for (const wd of [...new Set(r.school.days)].sort()) {
-      const holiday = wd === today.wd && !s.school_day;
+      const holiday = today.date === s.today && wd === today.wd && !s.school_day;
       const later = holiday && (!opts.neverTriggerBefore || skipUntil > opts.neverTriggerBefore) ? { neverTriggerBefore: skipUntil } : opts;
       const start = weeklyDC(wd, from, c);
       const schedule = { intervalStart: start, intervalEnd: weeklyDC(from > to ? (wd % 7) + 1 : wd, to, c), repeats: true };
@@ -187,7 +193,7 @@ export function planIos(s: ScreenState | null, c: Clock, has: Record<SelKey, boo
     }
   }
 
-  if (homeworkActive(s)) {
+  if (today.date === s.today && homeworkActive(s)) {
     const from = hmToMin(r.homework_lock_from);
     const bed = r.bedtime ? { from: hmToMin(r.bedtime.from), to: hmToMin(r.bedtime.to) } : null;
     // inside bedtime the bedtime rules win (step 6 before step 8); bedtime later this evening takes over from it
